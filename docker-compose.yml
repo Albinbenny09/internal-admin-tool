@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  audit-service:
+    build: ./audit-service
+    ports:
+      - "5001:5001"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/audit_db
+      - PORT=5001
+    depends_on:
+      - mongodb
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/user_db
+      - PORT=5000
+      - JWT_SECRET=supersecretkey
+      - AUDIT_SERVICE_URL=http://audit-service:5001/audit
+    depends_on:
+      - mongodb
+      - audit-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_USER_SERVICE_URL=http://localhost:5000
+    depends_on:
+      - user-service
+
+volumes:
+  mongodb_data:
